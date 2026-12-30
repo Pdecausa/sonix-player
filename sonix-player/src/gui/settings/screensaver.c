@@ -35,6 +35,7 @@ static lv_obj_t *cover_box;	 // the artwork's frame, everything above the strip
 static lv_obj_t *title_label;
 static lv_obj_t *artist_label;
 static lv_obj_t *clock_label;
+static lv_obj_t *progress_bar;
 static lv_timer_t *clock_timer;
 
 static bool enabled;
@@ -247,6 +248,17 @@ static void clock_timer_cb(lv_timer_t *timer) {
 		refresh_content(); // refreshes the clock on its way through
 		return;
 	}
+    if (progress_bar) {
+        if (!state.live && state.progress_total_secs > 0) {
+            lv_obj_clear_flag(progress_bar, LV_OBJ_FLAG_HIDDEN);
+            int pct = (int)((state.progress_current_secs * 100.0) / state.progress_total_secs);
+            if (pct < 0) pct = 0;
+            if (pct > 100) pct = 100;
+            lv_bar_set_value(progress_bar, pct, LV_ANIM_OFF);
+        } else {
+            lv_obj_add_flag(progress_bar, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
 
 	refresh_clock();
 }
@@ -668,6 +680,16 @@ void screensaver_init(gui_config_t *cfg) {
 	clock_label = clocklabel_create(info_strip, &font_ui_72, 72, &font_ui_32, 32);
 	lv_obj_set_style_text_color(clock_label, lv_color_white(), 0);
 	lv_obj_set_style_pad_top(clock_label, 6, 0);
+progress_bar = lv_bar_create(info_strip);
+lv_obj_set_size(progress_bar, lv_pct(85), 5);
+lv_obj_set_style_margin_top(progress_bar, 10, 0);
+lv_obj_set_style_radius(progress_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+lv_obj_set_style_radius(progress_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+lv_obj_set_style_bg_color(progress_bar, lv_color_make(80, 80, 80), LV_PART_MAIN);
+lv_obj_set_style_bg_opa(progress_bar, LV_OPA_70, LV_PART_MAIN);
+lv_obj_set_style_bg_color(progress_bar, lv_color_white(), LV_PART_INDICATOR);
+lv_bar_set_range(progress_bar, 0, 100);
+lv_bar_set_value(progress_bar, 0, LV_ANIM_OFF);
 
 	// The way out, spelled out: swipe up. A sign, not a button -- tapping it
 	// does nothing, since the screensaver is only dismissed by dragging -- so it
