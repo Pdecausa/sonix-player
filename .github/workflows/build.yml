@@ -1,0 +1,44 @@
+name: Build SonixOS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential texinfo flex bison libgmp-dev libmpfr-dev libmpc-dev zlib1g-dev curl wget git python3
+
+      - name: Cache Rockbox HiBy toolchain
+        id: cache-toolchain
+        uses: actions/cache@v4
+        with:
+          path: sonix-player/rockbox-toolchain
+          key: hiby-toolchain-${{ hashFiles('sonix-player/rockboxdev/**') }}
+
+      - name: Build HiBy toolchain
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
+        working-directory: sonix-player
+        run: ./rockboxdev/rockboxdev.sh
+
+      - name: Compile sonix_player target
+        working-directory: sonix-player
+        run: make -j$(nproc) strip-target
+
+      - name: Upload compiled binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonix-player-target
+          path: |
+            sonix-player/sonix_player
+            sonix-player/sonix_launch
